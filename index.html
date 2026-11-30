@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safe Crumb Bakery Quiz</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --cream: #fff7ec;
+    --card: #ffffff;
+    --brown: #5a3417;
+    --brown-soft: #8a6243;
+    --orange: #e07a2f;
+    --orange-dark: #c4631d;
+    --green: #3f7d58;
+    --line: #f0e2cf;
+    --red: #b3261e;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--cream);
+    background-image: radial-gradient(circle at 15% 10%, #ffe9cc 0, transparent 40%),
+                      radial-gradient(circle at 85% 90%, #fde3c4 0, transparent 45%);
+    color: var(--brown);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px 16px;
+    line-height: 1.5;
+  }
+  .card {
+    background: var(--card);
+    width: 100%;
+    max-width: 520px;
+    border-radius: 24px;
+    padding: 32px 24px;
+    box-shadow: 0 12px 40px rgba(90, 52, 23, 0.12);
+    border: 2px solid var(--line);
+  }
+  .screen { display: none; animation: fadeIn 0.35s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .logo { display: block; margin: 0 auto 12px; width: 84px; height: 84px; }
+  h1 { font-size: 2rem; text-align: center; letter-spacing: 0.5px; }
+  .tagline { text-align: center; color: var(--green); font-weight: 600; font-size: 0.9rem; margin-top: 4px; }
+  .hook { text-align: center; font-size: 1.15rem; margin: 20px 0 28px; color: var(--brown-soft); }
+
+  .btn {
+    display: block;
+    width: 100%;
+    border: none;
+    border-radius: 999px;
+    padding: 16px 20px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    background: var(--orange);
+    color: #fff;
+    box-shadow: 0 4px 0 var(--orange-dark);
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.2s ease;
+  }
+  .btn:hover { background: var(--orange-dark); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--orange-dark); }
+  .btn.secondary { background: transparent; color: var(--brown); border: 2px solid var(--brown); box-shadow: none; margin-top: 20px; }
+  .btn.secondary:hover { background: var(--cream); }
+
+  .progress-label { font-size: 0.85rem; font-weight: 600; color: var(--brown-soft); margin-bottom: 8px; }
+  .progress { background: var(--line); height: 12px; border-radius: 999px; overflow: hidden; margin-bottom: 24px; }
+  .progress-fill { background: linear-gradient(90deg, var(--orange), #f0a35e); height: 100%; width: 0; border-radius: 999px; transition: width 0.4s ease; }
+
+  .question { font-size: 1.35rem; font-weight: 700; margin-bottom: 20px; }
+  .answers { display: grid; gap: 12px; }
+  .answer {
+    text-align: left;
+    background: var(--cream);
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 16px;
+    font-size: 1rem;
+    font-family: inherit;
+    color: var(--brown);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.2s ease, background 0.2s ease, transform 0.1s ease;
+  }
+  .answer:hover { border-color: var(--orange); background: #fff1e2; }
+  .answer:active { transform: scale(0.98); }
+  .answer .emoji { font-size: 1.5rem; flex-shrink: 0; }
+
+  .result-top { text-align: center; }
+  .result-emoji {
+    font-size: 3.5rem;
+    width: 110px;
+    height: 110px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: var(--cream);
+    border: 3px dashed var(--orange);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .result-kicker { font-size: 0.9rem; font-weight: 600; color: var(--brown-soft); text-transform: uppercase; letter-spacing: 1px; }
+  .result-name { font-size: 1.9rem; margin: 4px 0 12px; }
+  .result-text { color: var(--brown-soft); margin-bottom: 20px; }
+  .pick {
+    background: #eef6f0;
+    border: 2px solid #cfe5d6;
+    border-radius: 16px;
+    padding: 14px 16px;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .pick small { display: block; color: var(--green); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; font-size: 0.75rem; }
+  .pick strong { font-size: 1.2rem; color: var(--brown); }
+
+  .email-box { background: var(--cream); border-radius: 16px; padding: 18px 16px; border: 2px solid var(--line); }
+  .email-box h2 { font-size: 1.15rem; margin-bottom: 10px; text-align: center; }
+  .email-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .email-row input {
+    flex: 1 1 200px;
+    min-width: 0;
+    padding: 14px 16px;
+    font-size: 1rem;
+    font-family: inherit;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    color: var(--brown);
+    background: #fff;
+  }
+  .email-row input:focus { outline: none; border-color: var(--orange); }
+  .email-row .btn { flex: 1 1 120px; width: auto; padding: 14px 18px; font-size: 1rem; }
+  .error { color: var(--red); font-size: 0.9rem; margin-top: 8px; min-height: 1.2em; text-align: center; }
+  .thanks { display: none; text-align: center; font-weight: 600; color: var(--green); font-size: 1.05rem; }
+  .thanks span { font-size: 1.8rem; display: block; margin-bottom: 4px; }
+
+  .demo-note { margin-top: 16px; font-size: 0.85rem; color: var(--brown-soft); text-align: center; }
+
+  @media (max-width: 400px) {
+    .card { padding: 24px 18px; border-radius: 20px; }
+    h1 { font-size: 1.7rem; }
+    .question { font-size: 1.2rem; }
+    .result-name { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+<main class="card">
+
+  <section id="start-screen" class="screen active">
+    <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="48" fill="#fff1e2" stroke="#e07a2f" stroke-width="3"/>
+      <path d="M22 56 C22 34, 78 34, 78 56 L78 68 C78 72, 75 74, 72 74 L28 74 C25 74, 22 72, 22 68 Z" fill="#e9a35f" stroke="#5a3417" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M36 50 Q40 44 44 50 M50 47 Q54 41 58 47 M62 52 Q65 47 68 52" fill="none" stroke="#5a3417" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="30" cy="30" r="3" fill="#e07a2f"/>
+      <circle cx="72" cy="28" r="2.5" fill="#e07a2f"/>
+      <circle cx="80" cy="40" r="2" fill="#e07a2f"/>
+    </svg>
+    <h1>Safe Crumb Bakery</h1>
+    <p class="tagline">Certified gluten free baked goods and snacks</p>
+    <p class="hook">Five quick questions. One treat your whole table can safely love. Which one is yours?</p>
+    <button class="btn" id="start-btn" type="button">Start the quiz</button>
+  </section>
+
+  <section id="quiz-screen" class="screen">
+    <p class="progress-label" id="progress-label">Question 1 of 5</p>
+    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="1" id="progress-bar">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <h2 class="question" id="question-text"></h2>
+    <div class="answers" id="answers"></div>
+  </section>
+
+  <section id="result-screen" class="screen">
+    <div class="result-top">
+      <div class="result-emoji" id="result-emoji"></div>
+      <p class="result-kicker">You are</p>
+      <h2 class="result-name" id="result-name"></h2>
+      <p class="result-text" id="result-text"></p>
+    </div>
+    <div class="pick">
+      <small>Your Safe Crumb pick</small>
+      <strong id="result-product"></strong>
+    </div>
+
+    <div class="email-box">
+      <form id="email-form" novalidate>
+        <h2>Get 10% off your first order.</h2>
+        <div class="email-row">
+          <input type="email" id="email-input" placeholder="you@example.com" autocomplete="email" aria-label="Email address">
+          <button class="btn" type="submit">Get my 10%</button>
+        </div>
+        <p class="error" id="email-error" aria-live="polite"></p>
+      </form>
+      <p class="thanks" id="thanks"><span>🎉</span>Thank you! Your 10% off is on its way. Happy (and safe) snacking.</p>
+    </div>
+
+    <button class="btn secondary" id="retake-btn" type="button">Retake the quiz</button>
+  </section>
+
+  <p class="demo-note">Class demo. Nothing you type is sent or saved.</p>
+</main>
+
+<script>
+  // Product order matters. On a tie, the first product in this list wins.
+  var products = [
+    {
+      name: "Classic Sandwich Bread",
+      emoji: "🍞",
+      title: "The Sandwich Hero",
+      text: "You keep lunch simple, soft and safe, and nobody at the table feels left out. Packed lunches, grilled cheese nights and toast with jam all start with you."
+    },
+    {
+      name: "Brown Butter Chocolate Chip Cookies",
+      emoji: "🍪",
+      title: "The Sweet Spot Seeker",
+      text: "You believe gluten free should never mean giving up dessert, and you are right. You're the one who makes every bake sale, birthday and Tuesday night feel like a treat."
+    },
+    {
+      name: "Everything Bagels",
+      emoji: "🥯",
+      title: "The Brunch Boss",
+      text: "You love a full table and a big spread where everyone can grab a plate without asking questions. Your guests never guess it's gluten free, and you love that part most."
+    },
+    {
+      name: "Cinnamon Crunch Granola",
+      emoji: "🥣",
+      title: "The Crunch Captain",
+      text: "You're always on the move, so you want snacks you can trust without reading every label twice. A handful in the car, a bowl at breakfast, and you're ready for anything."
+    }
+  ];
+
+  // Each answer has a "p" value that points to a product above (0 to 3).
+  var questions = [
+    {
+      q: "Your ideal Saturday morning starts with...",
+      a: [
+        { t: "A slow breakfast of toast and jam with the family", e: "🧈", p: 0 },
+        { t: "A big brunch spread with all the toppings", e: "🍳", p: 2 },
+        { t: "Sneaking something sweet before anyone wakes up", e: "🤫", p: 1 },
+        { t: "A morning walk, then something crunchy", e: "👟", p: 3 }
+      ]
+    },
+    {
+      q: "Which kitchen moment makes you happiest?",
+      a: [
+        { t: "Baking day with the kids", e: "🧑‍🍳", p: 1 },
+        { t: "Packing a lunch that looks just like everyone else's", e: "🎒", p: 0 },
+        { t: "Grabbing a snack you trust on a busy day", e: "⏱️", p: 3 },
+        { t: "Hosting friends who never guess it's gluten free", e: "🥂", p: 2 }
+      ]
+    },
+    {
+      q: "Pick a flavor that sounds like home.",
+      a: [
+        { t: "Savory, salty and loaded with seeds", e: "🧂", p: 2 },
+        { t: "Warm cinnamon with a little honey", e: "🍯", p: 3 },
+        { t: "Simple, soft and classic", e: "☁️", p: 0 },
+        { t: "Rich, buttery and chocolatey", e: "🍫", p: 1 }
+      ]
+    },
+    {
+      q: "When you're out and about, you want food that is...",
+      a: [
+        { t: "Snackable straight from the bag", e: "🛍️", p: 3 },
+        { t: "Easy to turn into a quick sandwich", e: "🥪", p: 0 },
+        { t: "A sweet reward to look forward to", e: "⭐", p: 1 },
+        { t: "Filling enough to count as a whole meal", e: "💪", p: 2 }
+      ]
+    },
+    {
+      q: "Which bakery classic do you miss most?",
+      a: [
+        { t: "A warm cookie fresh from the oven", e: "🔥", p: 1 },
+        { t: "A crunchy bowl of cereal", e: "🥛", p: 3 },
+        { t: "A real bagel from the corner shop", e: "🏪", p: 2 },
+        { t: "A towering deli sandwich", e: "🥬", p: 0 }
+      ]
+    }
+  ];
+
+  var current = 0;
+  var scores = [0, 0, 0, 0];
+
+  var screens = {
+    start: document.getElementById("start-screen"),
+    quiz: document.getElementById("quiz-screen"),
+    result: document.getElementById("result-screen")
+  };
+
+  function show(name) {
+    for (var key in screens) {
+      screens[key].classList.remove("active");
+    }
+    screens[name].classList.add("active");
+    window.scrollTo(0, 0);
+  }
+
+  function renderQuestion() {
+    var item = questions[current];
+    document.getElementById("progress-label").textContent = "Question " + (current + 1) + " of " + questions.length;
+    document.getElementById("progress-fill").style.width = ((current + 1) / questions.length * 100) + "%";
+    document.getElementById("progress-bar").setAttribute("aria-valuenow", current + 1);
+    document.getElementById("question-text").textContent = item.q;
+
+    var box = document.getElementById("answers");
+    box.innerHTML = "";
+    item.a.forEach(function (ans) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "answer";
+      var em = document.createElement("span");
+      em.className = "emoji";
+      em.textContent = ans.e;
+      var txt = document.createElement("span");
+      txt.textContent = ans.t;
+      btn.appendChild(em);
+      btn.appendChild(txt);
+      btn.addEventListener("click", function () { choose(ans.p); });
+      box.appendChild(btn);
+    });
+  }
+
+  function choose(productIndex) {
+    scores[productIndex] += 1;
+    current += 1;
+    if (current < questions.length) {
+      renderQuestion();
+    } else {
+      showResult();
+    }
+  }
+
+  function showResult() {
+    // Strictly greater keeps the earlier product on a tie.
+    var best = 0;
+    for (var i = 1; i < scores.length; i++) {
+      if (scores[i] > scores[best]) best = i;
+    }
+    var prod = products[best];
+    document.getElementById("result-emoji").textContent = prod.emoji;
+    document.getElementById("result-name").textContent = prod.title;
+    document.getElementById("result-text").textContent = prod.text;
+    document.getElementById("result-product").textContent = prod.name;
+    resetEmail();
+    show("result");
+  }
+
+  function resetEmail() {
+    var form = document.getElementById("email-form");
+    form.style.display = "block";
+    document.getElementById("email-input").value = "";
+    document.getElementById("email-error").textContent = "";
+    document.getElementById("thanks").style.display = "none";
+  }
+
+  function startQuiz() {
+    current = 0;
+    scores = [0, 0, 0, 0];
+    renderQuestion();
+    show("quiz");
+  }
+
+  document.getElementById("start-btn").addEventListener("click", startQuiz);
+  document.getElementById("retake-btn").addEventListener("click", startQuiz);
+
+  document.getElementById("email-form").addEventListener("submit", function (event) {
+    // Stop the browser from submitting anything anywhere.
+    event.preventDefault();
+    var input = document.getElementById("email-input");
+    var value = input.value.trim();
+    var looksLikeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    if (!looksLikeEmail) {
+      document.getElementById("email-error").textContent = "Please enter a valid email, like you@example.com";
+      input.focus();
+      return;
+    }
+    // Clear the value right away. It is never sent or stored.
+    input.value = "";
+    document.getElementById("email-error").textContent = "";
+    document.getElementById("email-form").style.display = "none";
+    document.getElementById("thanks").style.display = "block";
+  });
+</script>
+</body>
+</html>
